@@ -1,8 +1,8 @@
 {
  "wyglad": {
-  "kolor": 1
+  "akcent": "#FF6FBF"
  },
- "wersja": 8,
- "nazwa": "1.7",
- "sha256": "7826780a01ea4ece1183c2b02ef61f9a5c7ea4c4d7083fe024bc38b00b7c1ec6"
+ "wersja": 9,
+ "nazwa": "1.8",
+ "sha256": "191c7ad3836d591ca9d8bd21bba30b2ba4882518d8dfc05f7c3b4ee58eb3ca84"
 }
