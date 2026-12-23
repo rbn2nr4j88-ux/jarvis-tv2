@@ -1,1 +1,2 @@
-# jarvis-tv2
+# Jarvis TV
+Pliki aktualizacji dla mojego telewizora.
