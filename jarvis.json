@@ -1,5 +1,7 @@
 {
- "wyglad": {},
+ "wyglad": {
+  "kolor": 3
+ },
  "wersja": 7,
  "nazwa": "1.6",
  "sha256": "7d62bee5ffcaca9f5e2bde06437c022c1f221c215a5f913f7cad67f990403bf7"
