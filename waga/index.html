@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Waga opakowań</title>
+<meta name="description" content="Wpisz ilość i wagę jednej sztuki. Wynik jest od razu w kilogramach.">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#1b4a35">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Opakowania">
+<meta name="format-detection" content="telephone=no">
+<meta property="og:title" content="Waga opakowań">
+<meta property="og:description" content="Wpisz ilość i wagę jednej sztuki. Wynik jest od razu w kilogramach.">
+<meta property="og:image" content="https://rbn2nr4j88-ux.github.io/jarvis-tv2/waga/icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="lcd">
+    <p id="echo" aria-hidden="true"></p>
+    <div class="num" aria-hidden="true"><svg id="digits"></svg><b>kg</b></div>
+    <p class="also" aria-hidden="true"><span id="grams"></span><span id="tons"></span></p>
+    <output id="say" for="q w" class="sr"></output>
+  </div>
+</header>
+<main>
+  <h1 class="sr">Waga opakowań</h1>
+
+  <section id="savedbar" aria-label="Zapisane opakowania" hidden><div id="chips"></div></section>
+
+  <form id="form" novalidate autocomplete="off">
+    <div class="panel">
+      <div class="row">
+        <label for="q">Ilość</label>
+        <input id="q" inputmode="numeric" maxlength="13" placeholder="0" aria-describedby="err">
+        <span class="unit">szt.</span>
+      </div>
+      <div class="row">
+        <label for="w"><i aria-hidden="true">×</i>Waga sztuki</label>
+        <input id="w" inputmode="decimal" maxlength="9" placeholder="0" aria-describedby="err">
+        <span class="unit pick" role="radiogroup" aria-label="Jednostka wagi">
+          <input type="radio" name="u" id="ug" value="g" checked><label for="ug">g</label>
+          <input type="radio" name="u" id="ukg" value="kg"><label for="ukg">kg</label>
+        </span>
+      </div>
+      <div class="row name">
+        <label for="n">Nazwa</label>
+        <input id="n" maxlength="60" placeholder="np. pudełko na pizzę" enterkeyhint="done" autocapitalize="sentences">
+      </div>
+    </div>
+    <p id="err" role="alert"></p>
+    <div class="acts">
+      <button class="main" id="add">Dodaj do listy</button>
+      <button type="button" class="plain" id="cancel" hidden>Anuluj</button>
+    </div>
+  </form>
+
+  <aside id="inst" hidden>
+    <h2>Zrób z tego ikonkę na telefonie</h2>
+    <ol>
+      <li>Stuknij <b>Udostępnij</b> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4M7 10.500H5V21h14V10.500h-2"/></svg><br><small>W nowszym iPhonie jest pod trzema kropkami.</small></li>
+      <li>Wybierz <b>Do ekranu początkowego</b>.</li>
+      <li>Stuknij <b>Dodaj</b> i otwórz nową ikonkę.</li>
+    </ol>
+    <button type="button" class="plain" id="hide">Ukryj</button>
+  </aside>
+
+  <section id="list" aria-labelledby="lh">
+    <h2 id="lh">Lista</h2>
+    <p id="empty">Dodane opakowania pojawią się tutaj razem z sumą.</p>
+    <ul id="items"></ul>
+    <div id="sum" hidden>
+      <p class="total"><span>Razem</span><strong id="total"></strong></p>
+      <p class="total2" id="total2"></p>
+      <div class="two">
+        <button type="button" class="main" id="send">Wyślij listę</button>
+        <button type="button" class="ghost" id="copy">Kopiuj</button>
+      </div>
+      <button type="button" class="plain red" id="clear">Wyczyść listę</button>
+    </div>
+  </section>
+
+  <details id="mem" hidden>
+    <summary>Zapisane opakowania</summary>
+    <ul id="saved"></ul>
+  </details>
+
+  <footer>Wszystko zapisuje się tylko w tym telefonie. <span id="off" hidden>Działa też bez internetu.</span></footer>
+</main>
+<div id="toast" role="status"><span id="tmsg"></span><button type="button" id="undo">Cofnij</button></div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "Waga opakowań",
+  "short_name": "Opakowania",
+  "description": "Ilość razy waga sztuki, wynik od razu w kilogramach.",
+  "lang": "pl",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e7ebe8",
+  "theme_color": "#1b4a35",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
