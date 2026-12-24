@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jarvis</title>
+<meta name="description" content="Jarvis na telefon. Działa bez komputera i bez Claude.">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://pl.wikipedia.org https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.nbp.pl; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#06202e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jarvis">
+<meta name="format-detection" content="telephone=no">
+<meta property="og:title" content="Jarvis">
+<meta property="og:description" content="Jarvis na telefon. Działa bez komputera i bez Claude.">
+<meta property="og:image" content="https://rbn2nr4j88-ux.github.io/jarvis-tv2/jarvis/icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-s="idle">
+<div id="app">
+  <button id="gear" class="icon" type="button" aria-label="Ustawienia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/></svg></button>
+  <button id="ring" type="button" aria-label="Mów do Jarvisa">
+    <svg viewBox="0 0 240 240" aria-hidden="true">
+      <g id="ticks"></g>
+      <circle class="base" cx="120" cy="120" r="92"/>
+      <g class="arcs"><circle cx="120" cy="120" r="92" stroke-dasharray="118 171.027" stroke-dashoffset="59"/></g>
+      <text id="clock" x="120" y="133"></text>
+    </svg>
+  </button>
+  <p id="hint" aria-hidden="true"></p>
+  <main id="talk" aria-live="polite">
+    <p id="q"></p>
+    <div id="a"></div>
+  </main>
+  <div id="ideas" role="group" aria-label="Podpowiedzi"><div id="row"></div></div>
+  <form id="bar" autocomplete="off">
+    <input id="in" maxlength="300" placeholder="Napisz do Jarvisa" aria-label="Napisz do Jarvisa" enterkeyhint="send">
+    <button id="go" aria-label="Mów"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="mic"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></g><path class="send" d="M12 20V5m0 0-6 6m6-6 6 6"/></svg></button>
+  </form>
+</div>
+<dialog id="opts" aria-labelledby="oh">
+  <form method="dialog">
+    <h2 id="oh" tabindex="-1" autofocus>Ustawienia</h2>
+    <label class="f">Moje miasto<input id="city" maxlength="60" placeholder="np. Gdańsk"></label>
+    <p id="cityerr" role="alert"></p>
+    <label class="sw">Jarvis mówi na głos<input type="checkbox" id="voice" role="switch"></label>
+    <label class="f" id="vrow">Głos<select id="vname"></select></label>
+    <fieldset><legend>Kolor</legend><div id="colors"></div></fieldset>
+    <p class="note">Pogodę podaje Open-Meteo, hasła Wikipedia, a kursy walut NBP. Dostają tylko twoje pytanie. Notatki i ustawienia zostają w tym telefonie.</p>
+    <button id="done" type="button">Gotowe</button>
+  </form>
+</dialog>
+<script src="brain.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

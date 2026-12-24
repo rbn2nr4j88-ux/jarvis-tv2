@@ -1,9 +1,10 @@
-# Waga opakowań
+# Apki na telefon
 
-Kalkulator na telefon: ilość razy waga sztuki, wynik w kilogramach.
+Dwie strony, które po dodaniu do ekranu początkowego działają jak aplikacje. Nie potrzebują Claude, konta ani włączonego komputera.
 
-- Działa w przeglądarce i po dodaniu do ekranu początkowego, także bez internetu.
-- Nie potrzebuje Claude, konta ani komputera. Wpisane dane zostają w telefonie.
-- Pliki apki są w folderze `waga`. Po zmianie któregoś z nich podnieś numer w pierwszej linii `waga/sw.js` (`waga-1` na `waga-2`), wtedy telefony same pobiorą nową wersję.
+- `waga` – kalkulator: ilość razy waga sztuki, wynik w kilogramach. Działa też bez internetu.
+- `jarvis` – Jarvis na telefon: pogoda, hasła z Wikipedii, liczenie, daty, waluty, notatki. Polecenia rozumie według reguł z pliku `brain.js`, bez AI.
 
-Czcionka Sofia Sans jest na licencji SIL Open Font License (`waga/font-LICENSE.txt`).
+Wpisane dane zostają w telefonie. Po zmianie plików podnieś numer w pierwszych liniach `sw.js` danej apki (np. `waga-1` na `waga-2`), wtedy telefony same pobiorą nową wersję.
+
+Czcionki Sofia Sans i Saira są na licencji SIL Open Font License.
