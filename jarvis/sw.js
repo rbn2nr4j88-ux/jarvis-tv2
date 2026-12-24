@@ -1,6 +1,6 @@
 // Trzyma całą apkę w telefonie, żeby działała bez internetu.
 // Po każdej zmianie plików podnieś numer wersji.
-const V = "jarvis-1";
+const V = "jarvis-2";
 const FILES = ["./", "style.css", "app.js", "brain.js", "font.woff2", "font-pl.woff2", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => e.waitUntil(

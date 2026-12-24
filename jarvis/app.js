@@ -9,9 +9,9 @@ const mk = (tag, text, cls) => { const e = document.createElement(tag); if (text
 
 const ctx = {
   now: () => new Date(), store: S, save,
-  async get(url) {
-    const c = new AbortController(), t = setTimeout(() => c.abort(), 10000);
-    try { const r = await fetch(url, { signal: c.signal, credentials: "omit", referrerPolicy: "no-referrer" }); if (!r.ok) throw new Error(r.status); return await r.json(); }
+  async get(url, ms = 10000) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+    try { const r = await fetch(url, { signal: c.signal, credentials: "omit", referrerPolicy: "origin" }); if (!r.ok) throw new Error(r.status); return await r.json(); }
     finally { clearTimeout(t); }
   }
 };

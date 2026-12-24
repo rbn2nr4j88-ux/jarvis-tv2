@@ -1,6 +1,6 @@
 "use strict";
 /* Jarvis bez AI: rozumie polecenia według reguł, a wiedzę bierze z darmowych źródeł bez konta:
-   Wikipedia (hasła), Open-Meteo (pogoda), NBP (kursy walut). */
+   Wikipedia (hasła), Open-Meteo i zapasowo MET Norway (pogoda), NBP (kursy walut). */
 (function (root) {
   const NB = "\u00a0";
   const MIES = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"];
@@ -158,32 +158,59 @@
     if (/ie$/.test(q)) c.push(cap(q.slice(0, -2)), cap(q.slice(0, -2) + "a"), cap(q.slice(0, -2) + "o"));
     else if (/ach$/.test(q)) c.push(cap(q.slice(0, -3) + "e"), cap(q.slice(0, -3) + "y"), cap(q.slice(0, -3) + "i"));
     else if (/[uiy]$/.test(q)) c.push(cap(q.slice(0, -1)), cap(q.slice(0, -1) + "a"));
+    else if (/a$/.test(q)) c.push(cap(q.slice(0, -1)));
     return c;
   };
   async function findCity(q, ctx) {
     for (const name of cityNames(q)) {
       const r = await ctx.get(`https://geocoding-api.open-meteo.com/v1/search?name=${enc(name)}&count=1&language=pl&format=json`);
-      if (r.results && r.results[0]) { const x = r.results[0]; return { name: x.name, lat: x.latitude, lon: x.longitude }; }
+      if (r.results && r.results[0]) { const x = r.results[0]; return { name: x.name, lat: x.latitude, lon: x.longitude, tz: x.timezone }; }
     }
     return null;
   }
   const NIEBO = { 0: "bezchmurnie", 1: "prawie bezchmurnie", 2: "częściowe zachmurzenie", 3: "pochmurno", 45: "mgła", 48: "mgła ze szronem", 51: "lekka mżawka", 53: "mżawka", 55: "gęsta mżawka", 56: "marznąca mżawka", 57: "marznąca mżawka", 61: "lekki deszcz", 63: "deszcz", 65: "ulewny deszcz", 66: "marznący deszcz", 67: "marznący deszcz", 71: "lekki śnieg", 73: "śnieg", 75: "obfity śnieg", 77: "drobny śnieg", 80: "przelotny deszcz", 81: "przelotny deszcz", 82: "gwałtowna ulewa", 85: "przelotny śnieg", 86: "śnieżyca", 95: "burza", 96: "burza z gradem", 99: "burza z gradem" };
+  /* drugie źródło pogody (MET Norway), gdy pierwsze nie odpowiada */
+  const MET = [[/thunder/, "burza", 9], [/heavysnow/, "obfity śnieg", 8], [/heavyrain|heavysleet/, "ulewny deszcz", 7], [/snowshowers/, "przelotny śnieg", 5], [/sleet/, "deszcz ze śniegiem", 6], [/lightsnow/, "lekki śnieg", 5], [/snow/, "śnieg", 6], [/rainshowers/, "przelotny deszcz", 4], [/lightrain/, "lekki deszcz", 4], [/rain/, "deszcz", 5], [/fog/, "mgła", 2], [/partlycloudy/, "częściowe zachmurzenie", 1], [/cloudy/, "pochmurno", 1], [/fair/, "prawie bezchmurnie", 1], [/clearsky/, "bezchmurnie", 1]];
+  const metSky = c => { const m = MET.find(x => x[0].test(c || "")); return m ? { w: m[1], r: m[2] } : { w: "pogoda zmienna", r: 0 }; };
+  function fromMet(r, tz, now) {
+    const F = new Intl.DateTimeFormat("sv-SE", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }), by = {};
+    for (const x of r.properties.timeseries) {
+      const k = F.format(new Date(x.time)), d = by[k] = by[k] || { t: [], sky: {}, mm: 0 }, n = x.data.next_1_hours || x.data.next_6_hours;
+      d.t.push(x.data.instant.details.air_temperature);
+      if (n) { const s = metSky(n.summary.symbol_code), mm = n.details.precipitation_amount || 0; d.mm += mm; const o = d.sky[s.w] = d.sky[s.w] || { n: 0, r: s.r, mm: 0 }; o.n += x.data.next_1_hours ? 1 : 6; o.mm += mm; }
+    }
+    const days = []; let day = new Date(F.format(now) + "T12:00:00Z");
+    for (let i = 0; i < 7; i++, day = new Date(+day + 864e5)) {
+      const d = by[day.toISOString().slice(0, 10)]; if (!d) { days.push(null); continue; }
+      const wet = d.mm >= .3, list = Object.entries(d.sky).filter(([, o]) => !wet || o.mm > 0).sort((a, b) => wet ? b[1].r - a[1].r || b[1].n - a[1].n : b[1].n - a[1].n);
+      days.push({ min: Math.min(...d.t), max: Math.max(...d.t), sky: list.length ? list[0][0] : "pogoda zmienna", rain: wet ? `opady około ${num(d.mm, 1)} mm` : "bez opadów" });
+    }
+    const c = r.properties.timeseries[0].data;
+    return { t: c.instant.details.air_temperature, sky: metSky((c.next_1_hours || c.next_6_hours).summary.symbol_code).w, days, rest: true };
+  }
+  async function forecast(city, ctx) {
+    try {
+      const r = await ctx.get(`https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,apparent_temperature,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`, 6000);
+      const D = r.daily, sky = c => NIEBO[c] || "pogoda zmienna";
+      return { t: r.current.temperature_2m, feels: r.current.apparent_temperature, sky: sky(r.current.weather_code), days: D.weather_code.map((c, i) => ({ min: D.temperature_2m_min[i], max: D.temperature_2m_max[i], sky: sky(c), rain: `szansa opadów ${D.precipitation_probability_max[i] ?? 0}%` })) };
+    } catch (e) {
+      return fromMet(await ctx.get(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${city.lat.toFixed(2)}&lon=${city.lon.toFixed(2)}`), city.tz || Intl.DateTimeFormat().resolvedOptions().timeZone, ctx.now());
+    }
+  }
   async function weather(t, ctx) {
     const now = ctx.now(); let off = 0, label = "Dziś";
     if (/pojutrze/.test(t)) [off, label] = [2, "Pojutrze"]; else if (/jutr/.test(t)) [off, label] = [1, "Jutro"];
     else { const k = DNI_B.findIndex(d => new RegExp(` we? ${d}(?: |$)`).test(" " + t)); if (k >= 0) { off = (k - now.getDay() + 7) % 7; label = off ? `W ${DNI_B[k]}`.replace("W wtorek", "We wtorek") : "Dziś"; } }
-    let where = (" " + t + " ").replace(new RegExp(` we? (?:${DNI_B.join("|")})(?= )`, "g"), " ").replace(/ (?:dziś|dzisiaj|jutro|pojutrze|teraz|na jutro|na dziś|na pojutrze|rano|wieczorem|po południu)(?= )/g, " ").match(/ (?:w|we|dla|na) (.+?) *$/);
-    where = where && where[1].trim();
-    let city;
-    if (where) { city = await findCity(where, ctx); if (!city) return { text: `Nie znalazłem miejsca „${where}”. Spróbuj z nazwą miasta w mianowniku, np. „pogoda Gdańsk”.` }; }
-    else if (/^pogoda (\p{L}+(?: \p{L}+)?)$/u.test(t) && !/^pogoda (?:dziś|dzisiaj|jutro|pojutrze|teraz|na .+)$/.test(t)) { city = await findCity(t.slice(7), ctx); if (!city) return { text: "Nie znalazłem takiego miasta." }; }
-    else city = ctx.store.city;
+    const rest = (" " + t + " ").replace(new RegExp(` we? (?:${DNI_B.join("|")})(?= )`, "g"), " ").replace(/ (?:w weekend|na weekend|na dworze|na zewnątrz|na polu|(?:na )?(?:dziś|dzisiaj|jutro|pojutrze|teraz)|rano|wieczorem|po południu|w nocy|proszę)(?= )/g, " ").replace(/\s+/g, " ").trim();
+    const m = rest.match(/(?:^| )(?:w|we|dla|na) (.+)$/) || rest.match(/^pogoda (.+)$/);
+    let city = ctx.store.city;
+    if (m && !(city = await findCity(m[1], ctx))) return { text: `Nie znalazłem miejsca „${m[1]}”. Spróbuj z nazwą miasta w mianowniku, np. „pogoda Gdańsk”.` };
     if (!city) return { text: "Dla jakiego miasta? Napisz albo powiedz jego nazwę, a zapamiętam ją na przyszłość.", ask: "city", then: t };
-    const r = await ctx.get(`https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,apparent_temperature,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`);
-    const D = r.daily, C = r.current, R = Math.round, sky = c => NIEBO[c] || "pogoda zmienna";
-    const line = (k, l) => `${l} od ${deg(R(D.temperature_2m_min[k])).replace(/ stop\p{L}+$/u, "")} do ${deg(R(D.temperature_2m_max[k])).replace("stopień", "stopnia").replace("stopnie", "stopni")}, ${sky(D.weather_code[k])}, szansa opadów ${D.precipitation_probability_max[k] ?? 0}%.`;
-    const text = off ? `${city.name}. ${line(off, label)}` : `${city.name}: teraz ${deg(R(C.temperature_2m))}, odczuwalnie ${(R(C.apparent_temperature) < 0 ? "minus " : "") + Math.abs(R(C.apparent_temperature))}, ${sky(C.weather_code)}. ${line(0, "Dziś")} ${line(1, "Jutro")}`;
-    return { text, speak: text.replace(/(\d+)%/g, "$1 procent") };
+    const F = await forecast(city, ctx), R = x => Math.round(x) || 0, bare = n => (n < 0 ? "minus " : "") + Math.abs(n), upTo = n => deg(n).replace("stopień", "stopnia").replace("stopnie", "stopni");
+    const line = (k, l) => { const d = F.days[k]; if (!d) return `${l}: brak prognozy.`; const a = R(d.min), b = R(d.max); return `${l} ${a === b ? "około " : `od ${bare(a)} do `}${upTo(b)}, ${d.sky}, ${d.rain}.`; };
+    const sat = (6 - now.getDay() + 7) % 7;
+    const text = /weekend/.test(t) ? `${city.name}. ${line(sat, "W sobotę")}${sat < 6 ? " " + line(sat + 1, "W niedzielę") : ""}` : off ? `${city.name}. ${line(off, label)}` : `${city.name}: teraz ${deg(R(F.t))}${F.feels == null ? "" : `, odczuwalnie ${bare(R(F.feels))}`}, ${F.sky}. ${line(0, F.rest ? "Do końca dnia" : "Dziś")} ${line(1, "Jutro")}`;
+    return { text, speak: text.replace(/(\d+)%/g, "$1 procent").replace(/ mm\b/g, " milimetrów") };
   }
 
   /* ---------- waluty ---------- */
@@ -303,7 +330,7 @@
     if ((m = t.match(/^(?:wybierz|co wybrać|wylosuj)(?: między)? (.+)$/)) && / (?:czy|albo|lub|i) |,/.test(m[1])) return { text: `${cap(pick(m[1].split(/ (?:czy|albo|lub|i) |, ?/).filter(Boolean)).trim())}.` };
 
     /* pogoda */
-    if (/pogod|ile (?:jest )?stopni|jaka (?:jest )?temperatura|czy (?:będzie |dziś |dzisiaj |jutro )*(?:pada|padać|padał|śnieg|deszcz)|czy (?:spadnie|zimno|ciepło)/.test(t)) return weather(t, ctx);
+    if (/pogod|ile (?:jest )?stopni|jaka (?:jest )?temperatura|czy (?:będzie |jest |teraz |dziś |dzisiaj |jutro |pojutrze )*(?:pada|padać|padał|śnieg|deszcz|spadnie|zimno|ciepło|mróz|mroźno|ślisko)/.test(t)) return weather(t, ctx);
 
     /* sprzęt w domu i rzeczy, których strona na iPhonie nie potrafi */
     if (/(?:komp|komputer|laptop|telewizor|\btv\b)/.test(t) && /włącz|wyłącz|wycisz|uśpij|zablokuj|ścisz|głośniej|uruchom|zamknij|koniec na dziś/.test(t) || /^koniec na dziś$/.test(t)) return { text: "Sprzętem w domu steruje pilot Jarvisa. Otwórz go w domowym Wi‑Fi, a komputer musi być włączony." };
